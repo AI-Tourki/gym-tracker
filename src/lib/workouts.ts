@@ -1,0 +1,76 @@
+export type WorkoutSet = { reps: number; weight: number };
+export type Exercise = { id: string; name: string; sets: WorkoutSet[] };
+// date is "YYYY-MM-DD" from <input type="date">: no time zone, sorts as a string
+export type Workout = { id: string; date: string; exercises: Exercise[] };
+
+// The form keeps inputs as strings so a field can be empty while typing
+export type DraftSet = { reps: string; weight: string };
+export type DraftExercise = { id: string; name: string; sets: DraftSet[] };
+
+type BuildResult = { ok: true; workout: Workout } | { ok: false; error: string };
+
+export function buildWorkout(id: string, date: string, drafts: DraftExercise[]): BuildResult {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: "Pick a date." };
+  if (drafts.length === 0) return { ok: false, error: "Add at least one exercise." };
+
+  const exercises: Exercise[] = [];
+  for (const draft of drafts) {
+    const name = draft.name.trim();
+    if (!name) return { ok: false, error: "Every exercise needs a name." };
+    if (draft.sets.length === 0) return { ok: false, error: `Add a set to ${name}.` };
+
+    const sets: WorkoutSet[] = [];
+    for (const set of draft.sets) {
+      const reps = Number(set.reps);
+      // Empty weight means bodyweight
+      const weight = set.weight.trim() === "" ? 0 : Number(set.weight);
+      if (!Number.isInteger(reps) || reps < 1) {
+        return { ok: false, error: `Reps in ${name} must be a whole number of 1 or more.` };
+      }
+      if (!Number.isFinite(weight) || weight < 0) {
+        return { ok: false, error: `Weight in ${name} can't be negative.` };
+      }
+      sets.push({ reps, weight });
+    }
+    exercises.push({ id: draft.id, name, sets });
+  }
+  return { ok: true, workout: { id, date, exercises } };
+}
+
+// Newest first
+export function addWorkout(workouts: Workout[], workout: Workout): Workout[] {
+  return [...workouts, workout].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function removeWorkout(workouts: Workout[], id: string): Workout[] {
+  return workouts.filter((w) => w.id !== id);
+}
+
+function isWorkout(value: unknown): value is Workout {
+  if (typeof value !== "object" || value === null) return false;
+  const w = value as Workout;
+  return (
+    typeof w.id === "string" &&
+    typeof w.date === "string" &&
+    Array.isArray(w.exercises) &&
+    w.exercises.every(
+      (e) =>
+        typeof e?.id === "string" &&
+        typeof e.name === "string" &&
+        Array.isArray(e.sets) &&
+        e.sets.every((s) => typeof s?.reps === "number" && typeof s.weight === "number"),
+    )
+  );
+}
+
+// localStorage can hold anything (old versions, manual edits), so check before trusting it.
+// Returns null when the data is unreadable, so the caller can avoid overwriting it.
+export function parseWorkouts(raw: string | null): Workout[] | null {
+  if (raw === null) return [];
+  try {
+    const data: unknown = JSON.parse(raw);
+    return Array.isArray(data) ? data.filter(isWorkout) : null;
+  } catch {
+    return null;
+  }
+}
