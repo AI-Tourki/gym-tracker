@@ -32,18 +32,11 @@ export function buildWorkout(id: string, date: string, drafts: DraftExercise[]):
       }
       sets.push({ reps, weight });
     }
-    exercises.push({ id: draft.id, name, sets });
+    // Server Actions receive whatever the client sends, so don't trust the draft id's type
+    const id = typeof draft.id === "string" ? draft.id : crypto.randomUUID();
+    exercises.push({ id, name, sets });
   }
   return { ok: true, workout: { id, date, exercises } };
-}
-
-// Newest first
-export function addWorkout(workouts: Workout[], workout: Workout): Workout[] {
-  return [...workouts, workout].sort((a, b) => b.date.localeCompare(a.date));
-}
-
-export function removeWorkout(workouts: Workout[], id: string): Workout[] {
-  return workouts.filter((w) => w.id !== id);
 }
 
 function isWorkout(value: unknown): value is Workout {
@@ -61,6 +54,20 @@ function isWorkout(value: unknown): value is Workout {
         e.sets.every((s) => typeof s?.reps === "number" && typeof s.weight === "number"),
     )
   );
+}
+
+// Rows from the workouts table; jsonb comes back untyped, so check it before rendering
+export function parseWorkoutRows(rows: unknown[]): Workout[] {
+  return rows.filter(isWorkout).map(({ id, date, exercises }) => ({ id, date, exercises }));
+}
+
+// Turn a stored workout back into form drafts so it goes through the same rules as new input
+export function toDrafts(workout: Workout): DraftExercise[] {
+  return workout.exercises.map((e) => ({
+    id: e.id,
+    name: e.name,
+    sets: e.sets.map((s) => ({ reps: String(s.reps), weight: String(s.weight) })),
+  }));
 }
 
 // localStorage can hold anything (old versions, manual edits), so check before trusting it.

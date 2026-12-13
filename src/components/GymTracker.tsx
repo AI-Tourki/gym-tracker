@@ -1,30 +1,48 @@
 "use client";
 
+import { useSyncExternalStore, useTransition } from "react";
+import { deleteWorkout, saveWorkout } from "@/app/actions";
 import { WorkoutForm } from "@/components/WorkoutForm";
 import { WorkoutHistory } from "@/components/WorkoutHistory";
-import { useWorkouts } from "@/hooks/useWorkouts";
+import type { DraftExercise, Workout } from "@/lib/workouts";
 
-export function GymTracker() {
-  const { workouts, saveWorkout, deleteWorkout } = useWorkouts();
+const subscribeNothing = () => () => {};
 
-  // null = server render / before hydration; skeleton keeps layout steady and avoids a mismatch
-  if (workouts === null) {
-    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-white shadow-sm" />;
-  }
+// Workouts come from the server (page.tsx); after each change the action refreshes the page
+export function GymTracker({ workouts }: { workouts: Workout[] }) {
+  const [isDeleting, startDelete] = useTransition();
+  // false on the server, true in the browser: "today" and date formatting depend on the user's
+  // time zone and locale, so render them only in the browser to avoid a hydration mismatch
+  const inBrowser = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
-  const handleDelete = (id: string) => {
+  const handleSave = async (date: string, drafts: DraftExercise[]) => {
     try {
-      deleteWorkout(id);
+      return (await saveWorkout(date, drafts)).error;
     } catch (error) {
       console.error(error);
-      alert("Couldn't delete. Your browser storage may be blocked.");
+      return "Couldn't reach the server. Check your connection.";
     }
   };
 
+  const handleDelete = (id: string) =>
+    startDelete(async () => {
+      try {
+        const { error } = await deleteWorkout(id);
+        if (error) alert(error);
+      } catch (error) {
+        console.error(error);
+        alert("Couldn't reach the server. Check your connection.");
+      }
+    });
+
+  if (!inBrowser) {
+    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-white shadow-sm" />;
+  }
+
   return (
     <div className="space-y-8">
-      <WorkoutForm onSave={saveWorkout} />
-      <section className="space-y-4">
+      <WorkoutForm onSave={handleSave} />
+      <section className="space-y-4" aria-busy={isDeleting}>
         <h2 className="text-xl font-semibold">History</h2>
         <WorkoutHistory workouts={workouts} onDelete={handleDelete} />
       </section>

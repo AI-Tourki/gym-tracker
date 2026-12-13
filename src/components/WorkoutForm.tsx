@@ -1,31 +1,35 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { ExerciseEditor } from "@/components/ExerciseEditor";
-import { buildWorkout, type DraftExercise, type Workout } from "@/lib/workouts";
+import { buildWorkout, type DraftExercise } from "@/lib/workouts";
 
 // "en-CA" formats as YYYY-MM-DD in the user's own time zone (toISOString would use UTC)
 const today = () => new Date().toLocaleDateString("en-CA");
 const newExercise = (): DraftExercise => ({ id: crypto.randomUUID(), name: "", sets: [{ reps: "", weight: "" }] });
 
-export function WorkoutForm({ onSave }: { onSave: (workout: Workout) => void }) {
+// onSave resolves to an error message, or undefined when the workout was saved
+type Props = { onSave: (date: string, drafts: DraftExercise[]) => Promise<string | undefined> };
+
+export function WorkoutForm({ onSave }: Props) {
   const [date, setDate] = useState(today);
   const [exercises, setExercises] = useState<DraftExercise[]>(() => [newExercise()]);
   const [error, setError] = useState("");
+  const [isSaving, startSaving] = useTransition();
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const result = buildWorkout(crypto.randomUUID(), date, exercises);
+    // Check here for instant feedback; the server runs the same check before saving
+    const result = buildWorkout("preview", date, exercises);
     if (!result.ok) return setError(result.error);
-    try {
-      onSave(result.workout);
-    } catch (saveError) {
-      // Keep the draft on screen so nothing typed is lost
-      console.error(saveError);
-      return setError("Couldn't save. Your browser storage may be full or blocked.");
-    }
-    setExercises([newExercise()]);
-    setError("");
+
+    startSaving(async () => {
+      const saveError = await onSave(date, exercises);
+      // On failure the draft stays on screen so nothing typed is lost
+      if (saveError) return setError(saveError);
+      setExercises([newExercise()]);
+      setError("");
+    });
   };
 
   return (
@@ -66,9 +70,10 @@ export function WorkoutForm({ onSave }: { onSave: (workout: Workout) => void }) 
 
       <button
         type="submit"
-        className="h-12 w-full rounded-lg bg-emerald-700 font-semibold text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
+        disabled={isSaving}
+        className="h-12 w-full rounded-lg bg-emerald-700 font-semibold text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:opacity-60"
       >
-        Save workout
+        {isSaving ? "Saving…" : "Save workout"}
       </button>
     </form>
   );
