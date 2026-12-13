@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addWorkout, buildWorkout, parseWorkouts, type DraftExercise, type Workout } from "./workouts";
+import { buildWorkout, parseWorkoutRows, parseWorkouts, toDrafts, type DraftExercise } from "./workouts";
 
 const bench: DraftExercise = { id: "e1", name: " Bench press ", sets: [{ reps: "8", weight: "60" }] };
 
@@ -33,11 +33,31 @@ describe("buildWorkout", () => {
   });
 });
 
-describe("addWorkout", () => {
-  it("should keep workouts newest first when an older one is added", () => {
-    const make = (id: string, date: string): Workout => ({ id, date, exercises: [] });
-    const list = addWorkout([make("a", "2026-12-10")], make("b", "2026-12-01"));
-    expect(list.map((w) => w.id)).toEqual(["a", "b"]);
+describe("parseWorkoutRows", () => {
+  it("should keep only id, date and exercises when rows have extra columns", () => {
+    const row = { id: "w1", date: "2026-12-13", exercises: [], user_id: "u1", created_at: "now" };
+    expect(parseWorkoutRows([row])).toEqual([{ id: "w1", date: "2026-12-13", exercises: [] }]);
+  });
+
+  it("should drop rows when the jsonb exercises have the wrong shape", () => {
+    const bad = { id: "w1", date: "2026-12-13", exercises: [{ id: "e1", name: "Squat", sets: [{ reps: "8" }] }] };
+    expect(parseWorkoutRows([bad])).toEqual([]);
+  });
+});
+
+describe("toDrafts", () => {
+  it("should round-trip through buildWorkout when the workout is valid", () => {
+    const built = buildWorkout("w1", "2026-12-13", [bench]);
+    if (!built.ok) throw new Error(built.error);
+    expect(buildWorkout("w1", "2026-12-13", toDrafts(built.workout))).toEqual(built);
+  });
+});
+
+describe("buildWorkout with untrusted input", () => {
+  it("should replace a non-string exercise id when a client sends one", () => {
+    const sneaky = { ...bench, id: { evil: true } } as unknown as DraftExercise;
+    const result = buildWorkout("w1", "2026-12-13", [sneaky]);
+    expect(result.ok && typeof result.workout.exercises[0].id).toBe("string");
   });
 });
 
