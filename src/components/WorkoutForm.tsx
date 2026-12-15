@@ -2,7 +2,9 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { ExerciseEditor } from "@/components/ExerciseEditor";
-import type { PhotoMap } from "@/lib/photos";
+import { ProgressPhotoField } from "@/components/ProgressPhotoField";
+import { progressPhotoError, type PhotoMap } from "@/lib/photos";
+import { shrinkPhoto } from "@/lib/shrinkPhoto";
 import { buildWorkout, type DraftExercise } from "@/lib/workouts";
 
 // "en-CA" formats as YYYY-MM-DD in the user's own time zone (toISOString would use UTC)
@@ -12,14 +14,21 @@ const newExercise = (): DraftExercise => ({ id: crypto.randomUUID(), name: "", s
 // onSave resolves to an error message, or undefined when the workout was saved
 type Props = {
   photos: PhotoMap;
-  onSave: (date: string, drafts: DraftExercise[]) => Promise<string | undefined>;
+  onSave: (date: string, drafts: DraftExercise[], photo: Blob | null) => Promise<string | undefined>;
 };
 
 export function WorkoutForm({ photos, onSave }: Props) {
   const [date, setDate] = useState(today);
   const [exercises, setExercises] = useState<DraftExercise[]>(() => [newExercise()]);
+  const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [isSaving, startSaving] = useTransition();
+
+  const handlePhoto = (file: File | null) => {
+    const problem = file && progressPhotoError(file);
+    setError(problem ?? "");
+    if (!problem) setPhoto(file);
+  };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -28,10 +37,18 @@ export function WorkoutForm({ photos, onSave }: Props) {
     if (!result.ok) return setError(result.error);
 
     startSaving(async () => {
-      const saveError = await onSave(date, exercises);
+      let smallPhoto: Blob | null = null;
+      try {
+        if (photo) smallPhoto = await shrinkPhoto(photo);
+      } catch (shrinkError) {
+        console.warn("Photo rejected:", shrinkError);
+        return setError("Couldn't open that photo. Please try a JPG or PNG.");
+      }
+      const saveError = await onSave(date, exercises, smallPhoto);
       // On failure the draft stays on screen so nothing typed is lost
       if (saveError) return setError(saveError);
       setExercises([newExercise()]);
+      setPhoto(null);
       setError("");
     });
   };
@@ -66,6 +83,8 @@ export function WorkoutForm({ photos, onSave }: Props) {
       >
         + Add exercise
       </button>
+
+      <ProgressPhotoField photo={photo} disabled={isSaving} onChange={handlePhoto} />
 
       {error && (
         <p role="alert" className="text-sm text-red-700">

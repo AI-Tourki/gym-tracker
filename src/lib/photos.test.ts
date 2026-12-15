@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exerciseKey, photoFormat, toPhotoMap } from "./photos";
+import { exerciseKey, MAX_PROGRESS_BYTES, photoFormat, progressPhotoError, toPhotoMap } from "./photos";
 
 describe("exerciseKey", () => {
   it("should match the same exercise when case and spacing differ", () => {
@@ -26,6 +26,20 @@ describe("photoFormat", () => {
     expect(photoFormat(ascii("RIFF1234WAVEfmt "))).toBeNull();
     expect(photoFormat(ascii("<script>"))).toBeNull();
     expect(photoFormat(new Uint8Array())).toBeNull();
+  });
+});
+
+describe("progressPhotoError", () => {
+  it("should accept an image when it is exactly at the limit", () => {
+    expect(progressPhotoError({ type: "image/png", size: MAX_PROGRESS_BYTES })).toBeNull();
+  });
+
+  it("should reject an image when it is over the limit", () => {
+    expect(progressPhotoError({ type: "image/png", size: MAX_PROGRESS_BYTES + 1 })).toMatch(/over 5 MB/);
+  });
+
+  it("should say it is not a photo when a big video is picked", () => {
+    expect(progressPhotoError({ type: "video/mp4", size: 50_000_000 })).toMatch(/not a video/);
   });
 });
 

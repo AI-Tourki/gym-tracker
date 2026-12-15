@@ -1,6 +1,6 @@
 "use client";
 
-import { ExercisePhoto } from "@/components/ExercisePhoto";
+import { PhotoThumbnail } from "@/components/PhotoThumbnail";
 import { exerciseKey, type PhotoMap } from "@/lib/photos";
 import type { Workout } from "@/lib/workouts";
 
@@ -34,12 +34,13 @@ export function WorkoutHistory({ workouts, photos, onDelete }: Props) {
               Delete
             </button>
           </div>
+          {workout.photoUrl && <PhotoThumbnail url={workout.photoUrl} name="Progress photo" />}
           <ul className="mt-2 space-y-1 text-sm">
             {workout.exercises.map((exercise) => {
               const url = photos.get(exerciseKey(exercise.name));
               return (
                 <li key={exercise.id} className="flex items-center gap-3">
-                  {url && <ExercisePhoto url={url} name={exercise.name} />}
+                  {url && <PhotoThumbnail url={url} name={exercise.name} />}
                   <p>
                     <span className="font-medium">{exercise.name}</span>
                     <span className="text-zinc-600">: {exercise.sets.map(formatSet).join(", ")}</span>

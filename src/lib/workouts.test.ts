@@ -39,6 +39,12 @@ describe("parseWorkoutRows", () => {
     expect(parseWorkoutRows([row])).toEqual([{ id: "w1", date: "2026-12-13", exercises: [] }]);
   });
 
+  it("should have a photo only when the row has a link", () => {
+    const row = { id: "w1", date: "2026-12-13", exercises: [] };
+    const photos = parseWorkoutRows([{ ...row, photo_url: "https://x/a.webp" }, { ...row, photo_url: null }]);
+    expect(photos.map((w) => w.photoUrl)).toEqual(["https://x/a.webp", undefined]);
+  });
+
   it("should drop rows when the jsonb exercises have the wrong shape", () => {
     const bad = { id: "w1", date: "2026-12-13", exercises: [{ id: "e1", name: "Squat", sets: [{ reps: "8" }] }] };
     expect(parseWorkoutRows([bad])).toEqual([]);

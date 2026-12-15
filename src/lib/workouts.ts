@@ -1,7 +1,7 @@
 export type WorkoutSet = { reps: number; weight: number };
 export type Exercise = { id: string; name: string; sets: WorkoutSet[] };
 // date is "YYYY-MM-DD" from <input type="date">: no time zone, sorts as a string
-export type Workout = { id: string; date: string; exercises: Exercise[] };
+export type Workout = { id: string; date: string; exercises: Exercise[]; photoUrl?: string };
 
 // The form keeps inputs as strings so a field can be empty while typing
 export type DraftSet = { reps: string; weight: string };
@@ -58,7 +58,11 @@ function isWorkout(value: unknown): value is Workout {
 
 // Rows from the workouts table; jsonb comes back untyped, so check it before rendering
 export function parseWorkoutRows(rows: unknown[]): Workout[] {
-  return rows.filter(isWorkout).map(({ id, date, exercises }) => ({ id, date, exercises }));
+  return rows.filter(isWorkout).map((row) => {
+    const { photo_url } = row as { photo_url?: unknown };
+    const { id, date, exercises } = row;
+    return { id, date, exercises, photoUrl: typeof photo_url === "string" ? photo_url : undefined };
+  });
 }
 
 // Turn a stored workout back into form drafts so it goes through the same rules as new input
