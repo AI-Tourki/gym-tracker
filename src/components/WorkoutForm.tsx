@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { ExerciseEditor } from "@/components/ExerciseEditor";
+import type { PhotoMap } from "@/lib/photos";
 import { buildWorkout, type DraftExercise } from "@/lib/workouts";
 
 // "en-CA" formats as YYYY-MM-DD in the user's own time zone (toISOString would use UTC)
@@ -9,9 +10,12 @@ const today = () => new Date().toLocaleDateString("en-CA");
 const newExercise = (): DraftExercise => ({ id: crypto.randomUUID(), name: "", sets: [{ reps: "", weight: "" }] });
 
 // onSave resolves to an error message, or undefined when the workout was saved
-type Props = { onSave: (date: string, drafts: DraftExercise[]) => Promise<string | undefined> };
+type Props = {
+  photos: PhotoMap;
+  onSave: (date: string, drafts: DraftExercise[]) => Promise<string | undefined>;
+};
 
-export function WorkoutForm({ onSave }: Props) {
+export function WorkoutForm({ photos, onSave }: Props) {
   const [date, setDate] = useState(today);
   const [exercises, setExercises] = useState<DraftExercise[]>(() => [newExercise()]);
   const [error, setError] = useState("");
@@ -49,6 +53,7 @@ export function WorkoutForm({ onSave }: Props) {
         <ExerciseEditor
           key={exercise.id}
           exercise={exercise}
+          photos={photos}
           onChange={(next) => setExercises((list) => list.map((e) => (e.id === next.id ? next : e)))}
           onRemove={() => setExercises((list) => list.filter((e) => e.id !== exercise.id))}
         />

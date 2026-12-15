@@ -1,8 +1,10 @@
 "use client";
 
+import { ExercisePhoto } from "@/components/ExercisePhoto";
+import { exerciseKey, type PhotoMap } from "@/lib/photos";
 import type { Workout } from "@/lib/workouts";
 
-type Props = { workouts: Workout[]; onDelete: (id: string) => void };
+type Props = { workouts: Workout[]; photos: PhotoMap; onDelete: (id: string) => void };
 
 // Parse as a local date: new Date("2026-12-13") would be UTC midnight and can show the day before
 const formatDate = (date: string) =>
@@ -11,7 +13,7 @@ const formatDate = (date: string) =>
 const formatSet = ({ reps, weight }: { reps: number; weight: number }) =>
   weight === 0 ? `${reps}` : `${reps}×${weight}kg`;
 
-export function WorkoutHistory({ workouts, onDelete }: Props) {
+export function WorkoutHistory({ workouts, photos, onDelete }: Props) {
   if (workouts.length === 0) {
     return <p className="rounded-2xl bg-white p-6 text-zinc-500 shadow-sm">No workouts yet. Log your first one above.</p>;
   }
@@ -33,12 +35,18 @@ export function WorkoutHistory({ workouts, onDelete }: Props) {
             </button>
           </div>
           <ul className="mt-2 space-y-1 text-sm">
-            {workout.exercises.map((exercise) => (
-              <li key={exercise.id}>
-                <span className="font-medium">{exercise.name}</span>
-                <span className="text-zinc-600">: {exercise.sets.map(formatSet).join(", ")}</span>
-              </li>
-            ))}
+            {workout.exercises.map((exercise) => {
+              const url = photos.get(exerciseKey(exercise.name));
+              return (
+                <li key={exercise.id} className="flex items-center gap-3">
+                  {url && <ExercisePhoto url={url} name={exercise.name} />}
+                  <p>
+                    <span className="font-medium">{exercise.name}</span>
+                    <span className="text-zinc-600">: {exercise.sets.map(formatSet).join(", ")}</span>
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         </li>
       ))}
