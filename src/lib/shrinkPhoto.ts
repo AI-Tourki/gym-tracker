@@ -2,7 +2,7 @@ import { MAX_PHOTO_BYTES } from "@/lib/photos";
 
 const MAX_SIDE = 1200;
 
-// Browser only. Redraws the photo as a small JPEG, which also drops hidden data such as GPS location.
+// Browser only. Redraws the photo as a small WebP (or JPEG), which also drops hidden data such as GPS location.
 // Throws when the browser can't open the file (for example HEIC outside Safari).
 export async function shrinkPhoto(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
@@ -19,9 +19,13 @@ export async function shrinkPhoto(file: File): Promise<Blob> {
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-    for (const quality of [0.8, 0.6, 0.4]) {
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-      if (blob && blob.size <= MAX_PHOTO_BYTES) return blob;
+    for (const type of ["image/webp", "image/jpeg"]) {
+      for (const quality of [0.8, 0.6, 0.4]) {
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+        // Browsers that can't create WebP silently return a PNG instead: move on to JPEG
+        if (blob?.type !== type) break;
+        if (blob.size <= MAX_PHOTO_BYTES) return blob;
+      }
     }
     throw new Error("Photo is still too large after shrinking");
   } finally {

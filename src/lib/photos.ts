@@ -13,8 +13,12 @@ export function exerciseKey(name: string): string {
 }
 
 // Checks the file's first bytes: the name and type sent by a client can be faked
-export function isJpeg(bytes: Uint8Array): boolean {
-  return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+export function photoFormat(bytes: Uint8Array): { extension: string; contentType: string } | null {
+  const text = (start: number, end: number) => String.fromCharCode(...bytes.subarray(start, end));
+  // WebP is "RIFF", 4 bytes of file size, then "WEBP"; RIFF alone could be a WAV or AVI file
+  if (text(0, 4) === "RIFF" && text(8, 12) === "WEBP") return { extension: "webp", contentType: "image/webp" };
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { extension: "jpg", contentType: "image/jpeg" };
+  return null;
 }
 
 export function toPhotoMap(rows: { exercise_key: string; path: string }[]): PhotoMap {

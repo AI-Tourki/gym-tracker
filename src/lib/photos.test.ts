@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exerciseKey, isJpeg, toPhotoMap } from "./photos";
+import { exerciseKey, photoFormat, toPhotoMap } from "./photos";
 
 describe("exerciseKey", () => {
   it("should match the same exercise when case and spacing differ", () => {
@@ -11,14 +11,21 @@ describe("exerciseKey", () => {
   });
 });
 
-describe("isJpeg", () => {
-  it("should accept a file when it starts with the JPEG signature", () => {
-    expect(isJpeg(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe(true);
+describe("photoFormat", () => {
+  const ascii = (text: string) => new TextEncoder().encode(text);
+
+  it("should recognise WebP when the file has both WebP markers", () => {
+    expect(photoFormat(ascii("RIFF1234WEBPVP8 "))?.extension).toBe("webp");
+  });
+
+  it("should recognise JPEG when the file starts with the JPEG signature", () => {
+    expect(photoFormat(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))?.extension).toBe("jpg");
   });
 
   it("should reject a file when it is something else or empty", () => {
-    expect(isJpeg(new TextEncoder().encode("<script>"))).toBe(false);
-    expect(isJpeg(new Uint8Array())).toBe(false);
+    expect(photoFormat(ascii("RIFF1234WAVEfmt "))).toBeNull();
+    expect(photoFormat(ascii("<script>"))).toBeNull();
+    expect(photoFormat(new Uint8Array())).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { exerciseKey, isJpeg, MAX_PHOTO_BYTES, PHOTO_BUCKET } from "@/lib/photos";
+import { exerciseKey, MAX_PHOTO_BYTES, PHOTO_BUCKET, photoFormat } from "@/lib/photos";
 import { createClient } from "@/lib/supabase/server";
 import { buildWorkout, parseWorkouts, toDrafts, type DraftExercise, type Workout } from "@/lib/workouts";
 
@@ -59,11 +59,12 @@ export async function uploadExercisePhoto(formData: FormData): Promise<ActionRes
   if (!(photo instanceof File) || photo.size > MAX_PHOTO_BYTES) return { error: "That photo is too large." };
 
   const bytes = new Uint8Array(await photo.arrayBuffer());
-  if (!isJpeg(bytes)) return { error: "That file isn't a photo." };
+  const format = photoFormat(bytes);
+  if (!format) return { error: "That file isn't a photo." };
 
   const supabase = createClient();
-  const path = `${crypto.randomUUID()}.jpg`;
-  const upload = await supabase.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: "image/jpeg" });
+  const path = `${crypto.randomUUID()}.${format.extension}`;
+  const upload = await supabase.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: format.contentType });
   if (upload.error) {
     console.error("Photo upload failed:", upload.error.message);
     return { error: "Couldn't upload the photo. Try again." };

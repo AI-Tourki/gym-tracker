@@ -33,7 +33,7 @@ export function PhotoButton({ name, photos }: { name: string; photos: PhotoMap }
       try {
         const formData = new FormData();
         formData.set("name", name);
-        formData.set("photo", photo, "photo.jpg");
+        formData.set("photo", photo);
         const result = await uploadExercisePhoto(formData);
         if (result.error) setError(result.error);
       } catch (uploadError) {
