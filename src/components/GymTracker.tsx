@@ -4,12 +4,13 @@ import { useSyncExternalStore, useTransition } from "react";
 import { deleteWorkout, saveWorkout } from "@/app/actions";
 import { WorkoutForm } from "@/components/WorkoutForm";
 import { WorkoutHistory } from "@/components/WorkoutHistory";
+import type { PhotoMap } from "@/lib/photos";
 import type { DraftExercise, Workout } from "@/lib/workouts";
 
 const subscribeNothing = () => () => {};
 
 // Workouts come from the server (page.tsx); after each change the action refreshes the page
-export function GymTracker({ workouts }: { workouts: Workout[] }) {
+export function GymTracker({ workouts, photos }: { workouts: Workout[]; photos: PhotoMap }) {
   const [isDeleting, startDelete] = useTransition();
   // false on the server, true in the browser: "today" and date formatting depend on the user's
   // time zone and locale, so render them only in the browser to avoid a hydration mismatch
@@ -41,10 +42,10 @@ export function GymTracker({ workouts }: { workouts: Workout[] }) {
 
   return (
     <div className="space-y-8">
-      <WorkoutForm onSave={handleSave} />
+      <WorkoutForm photos={photos} onSave={handleSave} />
       <section className="space-y-4" aria-busy={isDeleting}>
         <h2 className="text-xl font-semibold">History</h2>
-        <WorkoutHistory workouts={workouts} onDelete={handleDelete} />
+        <WorkoutHistory workouts={workouts} photos={photos} onDelete={handleDelete} />
       </section>
     </div>
   );

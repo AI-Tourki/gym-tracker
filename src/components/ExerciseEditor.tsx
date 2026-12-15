@@ -1,9 +1,12 @@
 "use client";
 
+import { PhotoButton } from "@/components/PhotoButton";
+import type { PhotoMap } from "@/lib/photos";
 import type { DraftExercise, DraftSet } from "@/lib/workouts";
 
 type Props = {
   exercise: DraftExercise;
+  photos: PhotoMap;
   onChange: (next: DraftExercise) => void;
   onRemove: () => void;
 };
@@ -11,7 +14,7 @@ type Props = {
 const input =
   "h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600";
 
-export function ExerciseEditor({ exercise, onChange, onRemove }: Props) {
+export function ExerciseEditor({ exercise, photos, onChange, onRemove }: Props) {
   const updateSet = (index: number, patch: Partial<DraftSet>) =>
     onChange({ ...exercise, sets: exercise.sets.map((s, i) => (i === index ? { ...s, ...patch } : s)) });
 
@@ -40,6 +43,8 @@ export function ExerciseEditor({ exercise, onChange, onRemove }: Props) {
           Remove
         </button>
       </div>
+
+      <PhotoButton name={exercise.name} photos={photos} />
 
       <ol className="mt-3 space-y-2">
         {exercise.sets.map((set, index) => (

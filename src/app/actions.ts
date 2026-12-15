@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { exerciseKey, isJpeg, MAX_PHOTO_BYTES, PHOTO_BUCKET } from "@/lib/photos";
 import { createClient } from "@/lib/supabase/server";
 import { buildWorkout, parseWorkouts, toDrafts, type DraftExercise, type Workout } from "@/lib/workouts";
 
@@ -44,6 +45,35 @@ export async function deleteWorkout(id: unknown): Promise<ActionResult> {
   if (error) {
     console.error("deleteWorkout failed:", error.message);
     return { error: "Couldn't delete. Try again." };
+  }
+  refresh();
+  return {};
+}
+
+// Saves one photo per exercise name; uploading again replaces it
+export async function uploadExercisePhoto(formData: FormData): Promise<ActionResult> {
+  const name = formData.get("name");
+  const photo = formData.get("photo");
+  const key = typeof name === "string" ? exerciseKey(name) : "";
+  if (!key || key.length > 100) return { error: "Enter an exercise name (up to 100 letters) first." };
+  if (!(photo instanceof File) || photo.size > MAX_PHOTO_BYTES) return { error: "That photo is too large." };
+
+  const bytes = new Uint8Array(await photo.arrayBuffer());
+  if (!isJpeg(bytes)) return { error: "That file isn't a photo." };
+
+  const supabase = createClient();
+  const path = `${crypto.randomUUID()}.jpg`;
+  const upload = await supabase.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: "image/jpeg" });
+  if (upload.error) {
+    console.error("Photo upload failed:", upload.error.message);
+    return { error: "Couldn't upload the photo. Try again." };
+  }
+
+  // shortcut: a replaced photo's old file stays in storage, clean up when the 1 GB free quota matters
+  const { error } = await supabase.from("exercise_photos").upsert({ exercise_key: key, path });
+  if (error) {
+    console.error("Saving photo link failed:", error.message);
+    return { error: "Couldn't save the photo. Try again." };
   }
   refresh();
   return {};
