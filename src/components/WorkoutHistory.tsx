@@ -1,10 +1,17 @@
 "use client";
 
 import { PhotoThumbnail } from "@/components/PhotoThumbnail";
+import { WorkoutSummary, type SummaryState } from "@/components/WorkoutSummary";
 import { exerciseKey, type PhotoMap } from "@/lib/photos";
 import type { Workout } from "@/lib/workouts";
 
-type Props = { workouts: Workout[]; photos: PhotoMap; onDelete: (id: string) => void };
+type Props = {
+  workouts: Workout[];
+  photos: PhotoMap;
+  summaries: Record<string, SummaryState>;
+  onRetrySummary: (id: string) => void;
+  onDelete: (id: string) => void;
+};
 
 // Parse as a local date: new Date("2026-12-13") would be UTC midnight and can show the day before
 const formatDate = (date: string) =>
@@ -13,7 +20,7 @@ const formatDate = (date: string) =>
 const formatSet = ({ reps, weight }: { reps: number; weight: number }) =>
   weight === 0 ? `${reps}` : `${reps}×${weight}kg`;
 
-export function WorkoutHistory({ workouts, photos, onDelete }: Props) {
+export function WorkoutHistory({ workouts, photos, summaries, onRetrySummary, onDelete }: Props) {
   if (workouts.length === 0) {
     return <p className="rounded-2xl bg-white p-6 text-zinc-500 shadow-sm">No workouts yet. Log your first one above.</p>;
   }
@@ -49,6 +56,11 @@ export function WorkoutHistory({ workouts, photos, onDelete }: Props) {
               );
             })}
           </ul>
+          <WorkoutSummary
+            saved={workout.summary}
+            state={summaries[workout.id]}
+            onRetry={() => onRetrySummary(workout.id)}
+          />
         </li>
       ))}
     </ul>

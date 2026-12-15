@@ -25,7 +25,7 @@ async function Workouts() {
   const [{ data: rows, error }, photos] = await Promise.all([
     supabase
       .from("workouts")
-      .select("id, date, exercises, photo_url")
+      .select("id, date, exercises, photo_url, summary")
       .order("date", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase.from("exercise_photos").select("exercise_key, path"),

@@ -41,7 +41,7 @@ async function storePhoto(bucket: string, photo: unknown): Promise<{ path: strin
 }
 
 // photoForm holds the optional progress photo under "photo"
-export async function saveWorkout(date: unknown, drafts: unknown, photoForm?: FormData): Promise<ActionResult> {
+export async function saveWorkout(date: unknown, drafts: unknown, photoForm?: FormData): Promise<ActionResult & { id?: string }> {
   const supabase = createClient();
 
   const result = validate(crypto.randomUUID(), date, drafts);
@@ -60,7 +60,7 @@ export async function saveWorkout(date: unknown, drafts: unknown, photoForm?: Fo
     return { error: "Couldn't save. Check your connection and try again." };
   }
   refresh();
-  return {};
+  return { id: result.workout.id };
 }
 
 // shortcut: the workout's photo file stays in storage and its link keeps working, add file deletion once there is a login

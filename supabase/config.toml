@@ -1,0 +1,5 @@
+project_id = "gym-tracker"
+
+# The publishable key isn't a JWT, so the function checks the key itself (withSupabase)
+[functions.workout-summary]
+verify_jwt = false
