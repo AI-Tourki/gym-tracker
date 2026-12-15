@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ChangeEvent } from "react";
 import { uploadExercisePhoto } from "@/app/actions";
-import { ExercisePhoto } from "@/components/ExercisePhoto";
+import { PhotoThumbnail } from "@/components/PhotoThumbnail";
 import { exerciseKey, MAX_ORIGINAL_BYTES, type PhotoMap } from "@/lib/photos";
 import { shrinkPhoto } from "@/lib/shrinkPhoto";
 
@@ -46,7 +46,7 @@ export function PhotoButton({ name, photos }: { name: string; photos: PhotoMap }
   return (
     <div className="mt-3">
       <div className="flex items-center gap-3">
-        {url && <ExercisePhoto url={url} name={name.trim()} />}
+        {url && <PhotoThumbnail url={url} name={name.trim()} />}
         <label
           className={`flex h-11 items-center rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-emerald-600 ${
             disabled ? "cursor-not-allowed text-zinc-500" : "cursor-pointer text-zinc-700 hover:bg-zinc-100"

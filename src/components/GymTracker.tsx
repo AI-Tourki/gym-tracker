@@ -16,9 +16,12 @@ export function GymTracker({ workouts, photos }: { workouts: Workout[]; photos: 
   // time zone and locale, so render them only in the browser to avoid a hydration mismatch
   const inBrowser = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
-  const handleSave = async (date: string, drafts: DraftExercise[]) => {
+  const handleSave = async (date: string, drafts: DraftExercise[], photo: Blob | null) => {
     try {
-      return (await saveWorkout(date, drafts)).error;
+      if (!photo) return (await saveWorkout(date, drafts)).error;
+      const photoForm = new FormData();
+      photoForm.set("photo", photo);
+      return (await saveWorkout(date, drafts, photoForm)).error;
     } catch (error) {
       console.error(error);
       return "Couldn't reach the server. Check your connection.";

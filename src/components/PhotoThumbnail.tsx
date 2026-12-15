@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 // Thumbnail that opens the full photo in a new tab
-export function ExercisePhoto({ url, name }: { url: string; name: string }) {
+export function PhotoThumbnail({ url, name }: { url: string; name: string }) {
   return (
     <a
       href={url}

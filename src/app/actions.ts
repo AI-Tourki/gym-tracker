@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { exerciseKey, MAX_PHOTO_BYTES, PHOTO_BUCKET, photoFormat } from "@/lib/photos";
+import { exerciseKey, MAX_PHOTO_BYTES, PHOTO_BUCKET, photoFormat, PROGRESS_BUCKET, publicPhotoUrl } from "@/lib/photos";
 import { createClient } from "@/lib/supabase/server";
 import { buildWorkout, parseWorkouts, toDrafts, type DraftExercise, type Workout } from "@/lib/workouts";
 
@@ -22,13 +22,39 @@ function validate(id: string, date: unknown, drafts: unknown) {
 
 const toRow = ({ id, date, exercises }: Workout) => ({ id, date, exercises });
 
-export async function saveWorkout(date: unknown, drafts: unknown): Promise<ActionResult> {
+// Checks the (already shrunk) photo and stores it under a random name
+async function storePhoto(bucket: string, photo: unknown): Promise<{ path: string } | { error: string }> {
+  if (!(photo instanceof File)) return { error: "That file isn't a photo." };
+  if (photo.size > MAX_PHOTO_BYTES) return { error: "That photo is too large." };
+
+  const bytes = new Uint8Array(await photo.arrayBuffer());
+  const format = photoFormat(bytes);
+  if (!format) return { error: "That file isn't a photo." };
+
+  const path = `${crypto.randomUUID()}.${format.extension}`;
+  const { error } = await createClient().storage.from(bucket).upload(path, bytes, { contentType: format.contentType });
+  if (error) {
+    console.error("Photo upload failed:", error.message);
+    return { error: "Couldn't upload the photo. Try again." };
+  }
+  return { path };
+}
+
+// photoForm holds the optional progress photo under "photo"
+export async function saveWorkout(date: unknown, drafts: unknown, photoForm?: FormData): Promise<ActionResult> {
   const supabase = createClient();
 
   const result = validate(crypto.randomUUID(), date, drafts);
   if (!result.ok) return { error: result.error };
 
-  const { error } = await supabase.from("workouts").insert(toRow(result.workout));
+  let photo_url: string | null = null;
+  if (photoForm instanceof FormData) {
+    const stored = await storePhoto(PROGRESS_BUCKET, photoForm.get("photo"));
+    if ("error" in stored) return stored;
+    photo_url = publicPhotoUrl(PROGRESS_BUCKET, stored.path);
+  }
+
+  const { error } = await supabase.from("workouts").insert({ ...toRow(result.workout), photo_url });
   if (error) {
     console.error("saveWorkout failed:", error.message);
     return { error: "Couldn't save. Check your connection and try again." };
@@ -37,6 +63,7 @@ export async function saveWorkout(date: unknown, drafts: unknown): Promise<Actio
   return {};
 }
 
+// shortcut: the workout's photo file stays in storage and its link keeps working, add file deletion once there is a login
 export async function deleteWorkout(id: unknown): Promise<ActionResult> {
   const supabase = createClient();
   if (typeof id !== "string" || !UUID.test(id)) return { error: "Unknown workout." };
@@ -53,25 +80,14 @@ export async function deleteWorkout(id: unknown): Promise<ActionResult> {
 // Saves one photo per exercise name; uploading again replaces it
 export async function uploadExercisePhoto(formData: FormData): Promise<ActionResult> {
   const name = formData.get("name");
-  const photo = formData.get("photo");
   const key = typeof name === "string" ? exerciseKey(name) : "";
   if (!key || key.length > 100) return { error: "Enter an exercise name (up to 100 letters) first." };
-  if (!(photo instanceof File) || photo.size > MAX_PHOTO_BYTES) return { error: "That photo is too large." };
 
-  const bytes = new Uint8Array(await photo.arrayBuffer());
-  const format = photoFormat(bytes);
-  if (!format) return { error: "That file isn't a photo." };
-
-  const supabase = createClient();
-  const path = `${crypto.randomUUID()}.${format.extension}`;
-  const upload = await supabase.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: format.contentType });
-  if (upload.error) {
-    console.error("Photo upload failed:", upload.error.message);
-    return { error: "Couldn't upload the photo. Try again." };
-  }
+  const stored = await storePhoto(PHOTO_BUCKET, formData.get("photo"));
+  if ("error" in stored) return stored;
 
   // shortcut: a replaced photo's old file stays in storage, clean up when the 1 GB free quota matters
-  const { error } = await supabase.from("exercise_photos").upsert({ exercise_key: key, path });
+  const { error } = await createClient().from("exercise_photos").upsert({ exercise_key: key, path: stored.path });
   if (error) {
     console.error("Saving photo link failed:", error.message);
     return { error: "Couldn't save the photo. Try again." };
