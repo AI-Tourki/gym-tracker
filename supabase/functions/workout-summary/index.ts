@@ -39,8 +39,13 @@ Deno.serve(
     const id = body?.id;
     if (typeof id !== "string" || !UUID.test(id)) return fail(400, "Unknown workout.");
 
-    // ctx.supabase acts as the caller, so RLS hides other people's workouts
-    const { data: workout, error } = await ctx.supabase.from("workouts").select("exercises, summary").eq("id", id).maybeSingle();
+    // The owner filter matters for admins: RLS lets them read other people's workouts
+    const { data: workout, error } = await ctx.supabase
+      .from("workouts")
+      .select("exercises, summary")
+      .eq("id", id)
+      .eq("user_id", ctx.userClaims!.id)
+      .maybeSingle();
     if (error) {
       console.error("Reading workout failed:", error.message);
       return fail(500, "Couldn't read the workout.");

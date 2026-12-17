@@ -17,7 +17,7 @@ import { coverUrl, type Workout } from "@/lib/workouts";
 const row = "-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:overflow-visible md:px-0";
 const card = "relative shrink-0 snap-start overflow-hidden rounded-3xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
 
-export function HomeScreen({ workouts, photos }: { workouts: Workout[]; photos: PhotoMap }) {
+export function HomeScreen({ workouts, photos, isAdmin }: { workouts: Workout[]; photos: PhotoMap; isAdmin: boolean }) {
   const router = useRouter();
   const { startExercise } = useWorkoutSession();
   const inBrowser = useInBrowser();
@@ -32,7 +32,17 @@ export function HomeScreen({ workouts, photos }: { workouts: Workout[]; photos: 
           <p className="text-muted">Ready to work out?</p>
           <h1 className="text-2xl font-medium">{formatDate(today(), { weekday: "long", day: "numeric", month: "long" })}</h1>
         </div>
-        <SignOutButton />
+        <div className="flex shrink-0 gap-2">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="flex h-11 items-center rounded-full bg-card px-4 text-sm text-lime hover:bg-raised focus-visible:outline-2 focus-visible:outline-lime"
+            >
+              Admin
+            </Link>
+          )}
+          <SignOutButton />
+        </div>
       </header>
 
       <WeekCard {...weekTotals(workouts, today())} />
