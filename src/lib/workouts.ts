@@ -1,3 +1,5 @@
+import { exerciseKey, type PhotoMap } from "./photos";
+
 export type WorkoutSet = { reps: number; weight: number };
 export type Exercise = { id: string; name: string; sets: WorkoutSet[] };
 // date is "YYYY-MM-DD" from <input type="date">: no time zone, sorts as a string
@@ -69,6 +71,11 @@ export function parseWorkoutRows(rows: unknown[]): Workout[] {
       summary: typeof summary === "string" ? summary : undefined,
     };
   });
+}
+
+// The workout's own progress photo, or else the first exercise photo it has
+export function coverUrl(workout: Workout, photos: PhotoMap): string | undefined {
+  return workout.photoUrl ?? workout.exercises.map((e) => photos.get(exerciseKey(e.name))).find(Boolean);
 }
 
 // Turn a stored workout back into form drafts so it goes through the same rules as new input

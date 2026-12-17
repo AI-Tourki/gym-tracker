@@ -12,7 +12,7 @@ type Props = {
 };
 
 const input =
-  "h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600";
+  "h-12 w-full min-w-0 rounded-2xl bg-raised px-4 text-base placeholder:text-muted focus:outline-2 focus:outline-lime";
 
 export function ExerciseEditor({ exercise, photos, onChange, onRemove }: Props) {
   const updateSet = (index: number, patch: Partial<DraftSet>) =>
@@ -25,7 +25,7 @@ export function ExerciseEditor({ exercise, photos, onChange, onRemove }: Props) 
   };
 
   return (
-    <fieldset className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+    <fieldset className="rounded-3xl bg-card p-4">
       <legend className="sr-only">Exercise</legend>
       <div className="flex gap-2">
         <input
@@ -38,7 +38,7 @@ export function ExerciseEditor({ exercise, photos, onChange, onRemove }: Props) 
         <button
           type="button"
           onClick={onRemove}
-          className="h-11 shrink-0 rounded-lg px-3 text-sm text-red-700 hover:bg-red-50"
+          className="h-12 shrink-0 rounded-full px-3 text-sm text-red-400 hover:bg-raised"
         >
           Remove
         </button>
@@ -49,7 +49,7 @@ export function ExerciseEditor({ exercise, photos, onChange, onRemove }: Props) 
       <ol className="mt-3 space-y-2">
         {exercise.sets.map((set, index) => (
           <li key={index} className="flex items-center gap-2">
-            <span className="w-12 shrink-0 text-sm text-zinc-500">Set {index + 1}</span>
+            <span className="w-12 shrink-0 text-sm text-muted">Set {index + 1}</span>
             <input
               className={input}
               type="number"
@@ -75,7 +75,7 @@ export function ExerciseEditor({ exercise, photos, onChange, onRemove }: Props) 
               type="button"
               aria-label={`Delete set ${index + 1}`}
               onClick={() => onChange({ ...exercise, sets: exercise.sets.filter((_, i) => i !== index) })}
-              className="h-11 w-11 shrink-0 rounded-lg text-zinc-500 hover:bg-zinc-200"
+              className="h-11 w-11 shrink-0 rounded-full text-muted hover:bg-raised"
             >
               ✕
             </button>
@@ -86,7 +86,7 @@ export function ExerciseEditor({ exercise, photos, onChange, onRemove }: Props) 
       <button
         type="button"
         onClick={addSet}
-        className="mt-3 h-11 rounded-lg px-3 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+        className="mt-3 h-11 rounded-full px-3 text-sm font-medium text-lime hover:bg-raised"
       >
         + Add set
       </button>

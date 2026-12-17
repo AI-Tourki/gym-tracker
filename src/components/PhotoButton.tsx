@@ -48,17 +48,17 @@ export function PhotoButton({ name, photos }: { name: string; photos: PhotoMap }
       <div className="flex items-center gap-3">
         {url && <PhotoThumbnail url={url} name={name.trim()} />}
         <label
-          className={`flex h-11 items-center rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-emerald-600 ${
-            disabled ? "cursor-not-allowed text-zinc-500" : "cursor-pointer text-zinc-700 hover:bg-zinc-100"
+          className={`flex h-11 items-center rounded-full border border-line px-4 text-sm font-medium focus-within:outline-2 focus-within:outline-lime ${
+            disabled ? "cursor-not-allowed text-muted" : "cursor-pointer hover:bg-raised"
           }`}
         >
           {isUploading ? "Uploading…" : url ? "Change photo" : "Add photo"}
           <input type="file" accept="image/*" disabled={disabled} onChange={handleChange} className="sr-only" />
         </label>
-        {!key && <span className="text-sm text-zinc-500">Name the exercise first</span>}
+        {!key && <span className="text-sm text-muted">Name the exercise first</span>}
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-red-400">
           {error}
         </p>
       )}
