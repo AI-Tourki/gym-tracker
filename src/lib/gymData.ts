@@ -6,9 +6,11 @@ import { parseWorkoutRows, type Workout } from "@/lib/workouts";
 // Server only. Returns null when the workouts can't be loaded
 // shortcut: every page loads all workouts, add a limit or per-page queries when there are hundreds
 export async function loadGymData(): Promise<{ workouts: Workout[]; photos: PhotoMap } | null> {
-  // Read fresh data on every visit instead of baking build-time rows into the page
+  // Wait for a real visit: for a signed-in user, Supabase compares the login's expiry with the current time,
+  // and Next.js doesn't allow reading the time while prerendering
   await connection();
-  const supabase = createClient();
+  // Uses the login cookie, so RLS returns only this user's rows
+  const supabase = await createClient();
   const [workouts, photos] = await Promise.all([
     supabase
       .from("workouts")

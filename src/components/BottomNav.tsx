@@ -12,6 +12,8 @@ const LINKS = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  // Nothing to navigate to before signing in
+  if (pathname === "/login" || pathname === "/signup") return null;
   // Workout details belong to History
   const active = pathname.startsWith("/workouts/") ? "/history" : pathname;
 

@@ -31,16 +31,16 @@ async function askModel(key: string, workout: string): Promise<string | null> {
 }
 
 // Takes a workout id, not its text, so callers can't use our key to ask the model anything they like.
-// Deployed with verify_jwt off because the publishable key isn't a JWT; withSupabase checks it instead.
+// Only for signed-in users, and only for their own workouts.
 Deno.serve(
-  withSupabase({ auth: "publishable" }, async (req, ctx) => {
+  withSupabase({ auth: "user" }, async (req, ctx) => {
     if (req.method !== "POST") return fail(405, "Use POST.");
     const body = await req.json().catch(() => null);
     const id = body?.id;
     if (typeof id !== "string" || !UUID.test(id)) return fail(400, "Unknown workout.");
 
-    const workouts = ctx.supabaseAdmin.from("workouts");
-    const { data: workout, error } = await workouts.select("exercises, summary").eq("id", id).maybeSingle();
+    // ctx.supabase acts as the caller, so RLS hides other people's workouts
+    const { data: workout, error } = await ctx.supabase.from("workouts").select("exercises, summary").eq("id", id).maybeSingle();
     if (error) {
       console.error("Reading workout failed:", error.message);
       return fail(500, "Couldn't read the workout.");
@@ -59,6 +59,7 @@ Deno.serve(
       const summary = await askModel(key, describeWorkout(workout.exercises));
       if (!summary) return fail(502, "The AI didn't answer.");
 
+      // Users may not write summaries themselves, so this needs the admin client
       const saved = await ctx.supabaseAdmin.from("workouts").update({ summary }).eq("id", id);
       if (saved.error) {
         console.error("Saving summary failed:", saved.error.message);

@@ -5,7 +5,8 @@ import { exerciseKey, MAX_PHOTO_BYTES, PHOTO_BUCKET, photoFormat, PROGRESS_BUCKE
 import { createClient } from "@/lib/supabase/server";
 import { buildWorkout, parseWorkouts, toDrafts, type DraftExercise, type Workout } from "@/lib/workouts";
 
-// Every Server Action is a public HTTP endpoint: treat all arguments as untrusted
+// Every Server Action is a public HTTP endpoint: treat all arguments as untrusted.
+// Who may touch which row is checked by the database (RLS), using the login in the cookies.
 type ActionResult = { error?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,7 +33,8 @@ async function storePhoto(bucket: string, photo: unknown): Promise<{ path: strin
   if (!format) return { error: "That file isn't a photo." };
 
   const path = `${crypto.randomUUID()}.${format.extension}`;
-  const { error } = await createClient().storage.from(bucket).upload(path, bytes, { contentType: format.contentType });
+  const supabase = await createClient();
+  const { error } = await supabase.storage.from(bucket).upload(path, bytes, { contentType: format.contentType });
   if (error) {
     console.error("Photo upload failed:", error.message);
     return { error: "Couldn't upload the photo. Try again." };
@@ -42,7 +44,7 @@ async function storePhoto(bucket: string, photo: unknown): Promise<{ path: strin
 
 // photoForm holds the optional progress photo under "photo"
 export async function saveWorkout(date: unknown, drafts: unknown, photoForm?: FormData): Promise<ActionResult & { id?: string }> {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const result = validate(crypto.randomUUID(), date, drafts);
   if (!result.ok) return { error: result.error };
@@ -63,9 +65,9 @@ export async function saveWorkout(date: unknown, drafts: unknown, photoForm?: Fo
   return { id: result.workout.id };
 }
 
-// shortcut: the workout's photo file stays in storage and its link keeps working, add file deletion once there is a login
+// shortcut: the workout's photo file stays in storage and its link keeps working, delete it too when storing personal photos
 export async function deleteWorkout(id: unknown): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   if (typeof id !== "string" || !UUID.test(id)) return { error: "Unknown workout." };
 
   const { error } = await supabase.from("workouts").delete().eq("id", id);
@@ -87,7 +89,10 @@ export async function uploadExercisePhoto(formData: FormData): Promise<ActionRes
   if ("error" in stored) return stored;
 
   // shortcut: a replaced photo's old file stays in storage, clean up when the 1 GB free quota matters
-  const { error } = await createClient().from("exercise_photos").upsert({ exercise_key: key, path: stored.path });
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("exercise_photos")
+    .upsert({ exercise_key: key, path: stored.path }, { onConflict: "user_id,exercise_key" });
   if (error) {
     console.error("Saving photo link failed:", error.message);
     return { error: "Couldn't save the photo. Try again." };
@@ -98,7 +103,7 @@ export async function uploadExercisePhoto(formData: FormData): Promise<ActionRes
 
 // One-time upload of workouts saved by the old localStorage version
 export async function importLocalWorkouts(raw: unknown): Promise<ActionResult & { imported?: number }> {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const parsed = typeof raw === "string" ? parseWorkouts(raw) : null;
   if (parsed === null) return { error: "Saved local data is unreadable." };

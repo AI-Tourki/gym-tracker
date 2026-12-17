@@ -4,7 +4,7 @@ import { HomeScreen } from "@/components/HomeScreen";
 import { LocalImport } from "@/components/LocalImport";
 import { loadGymData } from "@/lib/gymData";
 
-// The shell is prerendered; the shared workout log streams in inside Suspense
+// The shell is prerendered; the user's workouts stream in inside Suspense
 export default function HomePage() {
   return (
     <Suspense fallback={<Loading />}>
