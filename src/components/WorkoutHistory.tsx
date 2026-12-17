@@ -12,7 +12,9 @@ import type { PhotoMap } from "@/lib/photos";
 import { useInBrowser } from "@/lib/useInBrowser";
 import type { Workout } from "@/lib/workouts";
 
-export function WorkoutHistory({ workouts, photos }: { workouts: Workout[]; photos: PhotoMap }) {
+type Props = { workouts: Workout[]; photos: PhotoMap; readOnly?: boolean };
+
+export function WorkoutHistory({ workouts, photos, readOnly = false }: Props) {
   const [isDeleting, startDelete] = useTransition();
   const inBrowser = useInBrowser();
   if (!inBrowser) return <Loading />;
@@ -44,22 +46,24 @@ export function WorkoutHistory({ workouts, photos }: { workouts: Workout[]; phot
           </div>
           <ExerciseList exercises={workout.exercises} photos={photos} />
           <WorkoutSummary workout={workout} />
-          <div className="flex justify-between">
-            <Link
-              href={`/workouts/${workout.id}`}
-              className="-ml-3 flex h-11 items-center rounded-full px-3 text-sm text-lime hover:bg-raised focus-visible:outline-2 focus-visible:outline-lime"
-            >
-              Details
-            </Link>
-            <button
-              type="button"
-              disabled={isDeleting}
-              onClick={() => handleDelete(workout.id)}
-              className="-mr-3 h-11 rounded-full px-3 text-sm text-red-400 hover:bg-raised focus-visible:outline-2 focus-visible:outline-lime"
-            >
-              Delete
-            </button>
-          </div>
+          {!readOnly && (
+            <div className="flex justify-between">
+              <Link
+                href={`/workouts/${workout.id}`}
+                className="-ml-3 flex h-11 items-center rounded-full px-3 text-sm text-lime hover:bg-raised focus-visible:outline-2 focus-visible:outline-lime"
+              >
+                Details
+              </Link>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => handleDelete(workout.id)}
+                className="-mr-3 h-11 rounded-full px-3 text-sm text-red-400 hover:bg-raised focus-visible:outline-2 focus-visible:outline-lime"
+              >
+                Delete
+              </button>
+            </div>
+          )}
         </li>
       ))}
     </ul>
