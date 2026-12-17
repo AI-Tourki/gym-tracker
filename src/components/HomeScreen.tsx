@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Cover } from "@/components/Cover";
 import { Loading } from "@/components/Feedback";
+import { SignOutButton } from "@/components/SignOutButton";
 import { WeekCard } from "@/components/WeekCard";
 import { useWorkoutSession } from "@/components/WorkoutSession";
 import { formatDate, today } from "@/lib/format";
@@ -26,9 +27,12 @@ export function HomeScreen({ workouts, photos }: { workouts: Workout[]; photos: 
 
   return (
     <div className="space-y-8">
-      <header>
-        <p className="text-muted">Ready to work out?</p>
-        <h1 className="text-2xl font-medium">{formatDate(today(), { weekday: "long", day: "numeric", month: "long" })}</h1>
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-muted">Ready to work out?</p>
+          <h1 className="text-2xl font-medium">{formatDate(today(), { weekday: "long", day: "numeric", month: "long" })}</h1>
+        </div>
+        <SignOutButton />
       </header>
 
       <WeekCard {...weekTotals(workouts, today())} />
